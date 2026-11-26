@@ -64,6 +64,7 @@ const unsigned long HTTP_TIMEOUT = 10000;
 
 
 // PODACI IZ JSONA
+bool timerRasvjeta;
 String timerOn;
 String timerOff;
 
@@ -894,6 +895,7 @@ void getServerData() {
     String relayTurnOffTemperatureC = doc["device"]["controlSettings"]["relay"]["turnOffTemperatureC"];
 
     // dodjeljivanje varijabli glavnoj funkciji
+    timerRasvjeta = relayMode;
     timerOn = lightOnTime;
     timerOff = lightOffTime;
 
@@ -935,7 +937,7 @@ void getServerData() {
     Serial.println();
     Serial.println("KONTROLA SVJETLA");
     Serial.println("========================================");
-    Serial.print("Svijetla ukljkučena: ");
+    Serial.print("Timer ukljkučen: ");
     Serial.println(lightEnabled);
     Serial.print("Vrijeme uključivanja: ");
     Serial.println(lightOnTime);
@@ -949,9 +951,9 @@ void getServerData() {
     Serial.println("========================================");
     Serial.print("Mod releja: ");
     Serial.println(relayMode);
-    Serial.print("Temperatura uključivanja: ");
+    Serial.print("Temperatura uključivanja ispuha: ");
     Serial.println(relayTurnOnTemperatureC);
-    Serial.print("Temperatura isključivanja: ");
+    Serial.print("Temperatura uključivanja upuha: ");
     Serial.println(relayTurnOffTemperatureC);
     Serial.println("========================================");
     Serial.println();
@@ -1305,7 +1307,7 @@ void rasvjeta() {
         Serial.println("");
         Serial.println("RAD SA RASVJETOM");
         Serial.println("========================================");
-        Serial.print("Rasvjeta uključena ");
+        Serial.print("Rasvjeta isključena ");
         Serial.println(vrijemeSada);
         Serial.println("========================================");
         Serial.println("");
@@ -1578,7 +1580,20 @@ void loop() {
   
   
     updateInternetTime();
-    rasvjeta();
+
+    if (timerRasvjeta == 1) {
+      rasvjeta();
+    } else {
+      digitalWrite(relayPin, LOW);
+
+      Serial.println("");
+      Serial.println("RAD SA RASVJETOM");
+      Serial.println("========================================");
+      Serial.println("Tajmer rasvjete je trenutno onemogućen");
+      Serial.println("========================================");
+      Serial.println("");
+    }
+
     ventilacija();
   }
 
