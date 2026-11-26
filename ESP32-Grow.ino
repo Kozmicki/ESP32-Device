@@ -9,6 +9,7 @@
 #include <ArduinoJson.h>                // Parsiranje JSON odgovora.
 #include <math.h>                       // Provjera valjanosti temperatura.
 #include <time.h>
+#include <DHT11.h>
 
 
 // ====================================================== 
@@ -40,12 +41,26 @@ const char* TELEMETRY_API_URL = "http://192.168.1.2:3000/api/devices/telemetry";
 
 // Interval dohvaćanja podataka sa servera.
 // const unsigned long API_INTERVAL = 300000; // 5 minuta
+// const unsigned long API_INTERVAL = 5000; // 5 sekundi
 // const unsigned long API_INTERVAL = 10000; // 10 sekundi
-const unsigned long API_INTERVAL = 15000; // 15 sekundi
-// const unsigned long API_INTERVAL = 30000; // 30 sekundi
+// const unsigned long API_INTERVAL = 15000; // 15 sekundi
+// const unsigned long API_INTERVAL = 20000; // 20 sekundi
+const unsigned long API_INTERVAL = 30000; // 30 sekundi
 
 // Vrijeme čekanja HTTP odgovora.
 const unsigned long HTTP_TIMEOUT = 10000;
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 // PODACI IZ JSONA
@@ -55,8 +70,6 @@ String timerOff;
 String relayOnTemp;
 String relayOffTemp;
 
-
-
 // REAL TIME CLOCK
 const char* NTP_SERVER_1 = "pool.ntp.org";
 const char* NTP_SERVER_2 = "time.google.com";
@@ -65,12 +78,30 @@ const char* NTP_SERVER_3 = "time.cloudflare.com";
 const char* TIME_ZONE = "CET-1CEST,M3.5.0/2,M10.5.0/3";
 
 unsigned long lastNtpUpdate = 0;
-const unsigned long NTP_UPDATE_INTERVAL = 60000;
+const unsigned long NTP_UPDATE_INTERVAL = 10000;
 
 bool timeSynced = false;
 
 String currentTimestamp = "";
 String vrijemeSada;
+
+// DHT11 SENZOR VLAGE I TEMPERATURE
+DHT11 dht11(13);
+
+int sensorTemperature = 0;
+int sensorHumidity = 0;
+
+// PINOVI VENTILACIJE (UPUH I ISPUH)
+#define ISPUH 32
+#define UPUH 33
+
+
+
+
+
+
+
+
 
 
 
@@ -866,7 +897,7 @@ void getServerData() {
     timerOn = lightOnTime;
     timerOff = lightOffTime;
 
-    relayOnTemp = relayTurnOffTemperatureC;
+    relayOnTemp = relayTurnOnTemperatureC;
     relayOffTemp = relayTurnOffTemperatureC;
 
 
@@ -914,7 +945,7 @@ void getServerData() {
     Serial.println();
 
     Serial.println();
-    Serial.println("KONTROLA RELEJA");
+    Serial.println("KONTROLA VENTILACIJE");
     Serial.println("========================================");
     Serial.print("Mod releja: ");
     Serial.println(relayMode);
@@ -1216,6 +1247,17 @@ void sendTelemetryData() {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
 // =====================================
 // FUNKCIJA ZA AUTOMATSKO UPRAVLJANJE
 // =====================================
@@ -1246,10 +1288,12 @@ void rasvjeta() {
         relayState = true;
 
         Serial.println("");
-        Serial.println("RAD SA RELEJIMA");
+        Serial.println("RAD SA RASVJETOM");
         Serial.println("========================================");
-        Serial.println("Rasvjeta uključena na pinu 26");
+        Serial.print("Rasvjeta uključena ");
+        Serial.println(vrijemeSada);
         Serial.println("========================================");
+        Serial.println("");
     }
 
     // Provjera vremena isključivanja
@@ -1259,24 +1303,14 @@ void rasvjeta() {
         relayState = false;
 
         Serial.println("");
-        Serial.println("RAD SA RELEJIMA");
+        Serial.println("RAD SA RASVJETOM");
         Serial.println("========================================");
-        Serial.println("Rasvjeta isključena na pinu 26");
+        Serial.print("Rasvjeta uključena ");
+        Serial.println(vrijemeSada);
         Serial.println("========================================");
+        Serial.println("");
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
 
 // REAL TIME CLOCK
 void updateInternetTime() {
@@ -1321,6 +1355,7 @@ void updateInternetTime() {
         Serial.print("Točno vrijeme: ");
         Serial.println(currentTimestamp);
         Serial.println("========================================");
+        Serial.println("");
 
         vrijemeSada = currentTimestamp;
 
@@ -1332,6 +1367,60 @@ void updateInternetTime() {
 
     }
 }
+
+// FUNKCIJA ZA RAD SA VENTILACIJOM
+
+void ventilacija() {
+
+    int result = dht11.readTemperatureHumidity(sensorTemperature, sensorHumidity);
+
+    if (result == 0) {
+        Serial.println("");
+        Serial.println("RAD SA VENTILACIJOM");
+        Serial.println("========================================");
+        Serial.print("Temperatura: ");
+        Serial.print(sensorTemperature);
+        Serial.print(" °C\tVlaga: ");
+        Serial.print(sensorHumidity);
+        Serial.println(" %");
+
+        if (sensorTemperature >= relayOnTemp.toInt()) {
+          Serial.println("Ispuh uključen");
+            digitalWrite(ISPUH, HIGH);
+        } else {
+          Serial.println("Ispuh isključen");
+            digitalWrite(ISPUH, LOW);
+        }
+
+        if (sensorTemperature >= relayOffTemp.toInt()) {
+          Serial.println("Upuh uključen");
+          digitalWrite(UPUH, HIGH);
+        } else {
+          Serial.println("Upuh isključen");
+          digitalWrite(UPUH, LOW);
+        }
+
+        Serial.println("========================================");
+        Serial.println("");
+
+    } else {
+        Serial.println(DHT11::getErrorString(result));
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -1363,6 +1452,13 @@ void setup() {
 
   // Postavlja konfiguracijsku tipku s internim pull-upom.
   pinMode(CONFIG_BUTTON_PIN, INPUT_PULLUP);
+
+  // Postavljanje pinova za ventilaciju
+  pinMode(ISPUH, OUTPUT);
+  pinMode(UPUH, OUTPUT);
+
+  digitalWrite(ISPUH, LOW);
+  digitalWrite(UPUH, LOW);
 
   // Ispisuje početnu poruku.
   Serial.println();
@@ -1483,6 +1579,7 @@ void loop() {
   
     updateInternetTime();
     rasvjeta();
+    ventilacija();
   }
 
 
