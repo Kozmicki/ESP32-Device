@@ -618,7 +618,7 @@ void startConfigPortal() {
   portalActive = true;
 
   // Generira naziv Access Pointa.
-  AP_SSID = String(DEVICE_SERIAL) + "-SETUP";
+  AP_SSID = "SmartGrowBox-" + String(DEVICE_SERIAL).substring(String(DEVICE_SERIAL).length() - 6);
 
   // Ispisuje status.
   Serial.println("Pokretanje konfiguracijskog portala.");
@@ -1158,10 +1158,10 @@ void sendTelemetryData() {
   JsonDocument telemetryDoc;
 
   // Temperatura zraka u stupnjevima Celzija.
-  telemetryDoc["temperatureC"] = 20.1;
+  telemetryDoc["temperatureC"] = sensorTemperature;
 
   // Relativna vlaga zraka u postocima.
-  telemetryDoc["humidityPercent"] = 42.7;
+  telemetryDoc["humidityPercent"] = sensorHumidity;
 
   // Vlaga tla - senzor broj 1.
   telemetryDoc["soilMoisture1Percent"] = 11.1;
@@ -1351,13 +1351,13 @@ void updateInternetTime() {
 
 
 
-        Serial.println("");
-        Serial.println("VRIJEME SA INTERNETA");
-        Serial.println("========================================");
-        Serial.print("Točno vrijeme: ");
-        Serial.println(currentTimestamp);
-        Serial.println("========================================");
-        Serial.println("");
+        // Serial.println("");
+        // Serial.println("VRIJEME SA INTERNETA");
+        // Serial.println("========================================");
+        // Serial.print("Točno vrijeme: ");
+        // Serial.println(currentTimestamp);
+        // Serial.println("========================================");
+        // Serial.println("");
 
         vrijemeSada = currentTimestamp;
 
